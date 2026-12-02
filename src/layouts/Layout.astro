@@ -47,8 +47,247 @@ const { title, robots = "noindex, nofollow", gtmId } = Astro.props;
   <meta name="twitter:description" content="Fiore Foods is a specialty food distributor located in Aurora, Ontario. We distribute exclusive Spanish, Italian, and Mediterranean gourmet brands to specialty food stores, fine food retailers, and independent grocers across Canada. Direct import from Spain & Italy." />
   <meta name="twitter:image" content="https://orders.fiorefoodscanada.com/img/Banner_fiore-foods_canada.jpg" />
 
-  <!-- Cloudflare Turnstile -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+  <!-- Cloudflare Turnstile (explicit render) -->
+  <script is:inline>
+    (function () {
+      const MAX_RETRIES = 3;
+      const ROOT_MARGIN = '300px 0px';
+      const widgets = Object.create(null);
+      const readyQueue = [];
+      let pollTimer = null;
+      let pollAttempts = 0;
+
+      function isApiReady() {
+        return !!(window.turnstile && typeof window.turnstile.render === 'function');
+      }
+
+      function flushQueue() {
+        if (!isApiReady()) return;
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
+        while (readyQueue.length > 0) {
+          const fn = readyQueue.shift();
+          try {
+            fn();
+          } catch (err) {
+            console.warn('[Turnstile] Callback error:', err);
+          }
+        }
+      }
+
+      function whenApiReady(fn) {
+        if (isApiReady()) {
+          fn();
+          return;
+        }
+        readyQueue.push(fn);
+        if (!pollTimer) {
+          pollAttempts = 0;
+          pollTimer = setInterval(function () {
+            pollAttempts += 1;
+            if (isApiReady()) {
+              flushQueue();
+            } else if (pollAttempts >= 133) {
+              clearInterval(pollTimer);
+              pollTimer = null;
+            }
+          }, 150);
+        }
+      }
+
+      window.__fioreTurnstileOnLoad = function () {
+        flushQueue();
+      };
+
+      function isNearViewport(el, marginPx) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 && rect.height === 0) return false;
+        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+        return (
+          rect.bottom >= -marginPx &&
+          rect.top <= vh + marginPx &&
+          rect.right >= -marginPx &&
+          rect.left <= vw + marginPx
+        );
+      }
+
+      function resetInternal(state, fromError) {
+        if (!state || state.widgetId === null || state.widgetId === undefined) return;
+        if (!window.turnstile || typeof window.turnstile.reset !== 'function') return;
+        if (!fromError) {
+          state.retryCount = 0;
+          if (state.retryTimer) {
+            clearTimeout(state.retryTimer);
+            state.retryTimer = null;
+          }
+        }
+        try {
+          window.turnstile.reset(state.widgetId);
+        } catch (err) {
+          console.warn('[Turnstile] Reset failed for ' + state.containerId + ':', err);
+        }
+      }
+
+      function renderWidget(state) {
+        if (!state || state.rendered || state.rendering) return;
+        const el = document.getElementById(state.containerId);
+        if (!el || el.dataset.turnstileRendered === 'true') return;
+
+        const sitekey = el.dataset.sitekey;
+        if (!sitekey) return;
+
+        state.rendering = true;
+        whenApiReady(function () {
+          if (state.rendered || state.widgetId !== null) {
+            state.rendering = false;
+            return;
+          }
+          const target = document.getElementById(state.containerId);
+          if (!target || target.dataset.turnstileRendered === 'true') {
+            state.rendering = false;
+            return;
+          }
+
+          const options = {
+            sitekey: sitekey,
+            retry: 'auto',
+            'refresh-expired': 'auto',
+            callback: function () {
+              state.retryCount = 0;
+              if (state.retryTimer) {
+                clearTimeout(state.retryTimer);
+                state.retryTimer = null;
+              }
+              if (state.widgetId !== null && state.widgetId !== undefined) {
+                target.dataset.turnstileWidgetId = String(state.widgetId);
+              }
+            },
+            'expired-callback': function () {
+              resetInternal(state, false);
+            },
+            'timeout-callback': function () {
+              if (state.retryCount >= MAX_RETRIES) return;
+              state.retryCount += 1;
+              resetInternal(state, true);
+            },
+            'error-callback': function (errorCode) {
+              console.warn('[Turnstile] Error in ' + state.containerId + ':', errorCode);
+              if (state.retryCount >= MAX_RETRIES) return true;
+              state.retryCount += 1;
+              if (state.retryTimer) clearTimeout(state.retryTimer);
+              const delay = 1000 * state.retryCount;
+              state.retryTimer = setTimeout(function () {
+                state.retryTimer = null;
+                resetInternal(state, true);
+              }, delay);
+              return true;
+            }
+          };
+
+          if (target.dataset.action) {
+            options.action = target.dataset.action;
+          }
+
+          try {
+            const widgetId = window.turnstile.render(target, options);
+            state.widgetId = widgetId;
+            state.rendered = true;
+            state.rendering = false;
+            target.dataset.turnstileRendered = 'true';
+            if (widgetId !== null && widgetId !== undefined) {
+              target.dataset.turnstileWidgetId = String(widgetId);
+            }
+            if (state.observer) {
+              state.observer.disconnect();
+              state.observer = null;
+            }
+          } catch (err) {
+            state.rendering = false;
+            console.warn('[Turnstile] Render failed for ' + state.containerId + ':', err);
+          }
+        });
+      }
+
+      function mount(containerId) {
+        if (!containerId) return;
+        const el = document.getElementById(containerId);
+        if (!el) return;
+
+        const observeTarget = el.closest('form') || el;
+
+        if (widgets[containerId]) {
+          if (!widgets[containerId].rendered && isNearViewport(observeTarget, 300)) {
+            renderWidget(widgets[containerId]);
+          }
+          return;
+        }
+
+        const state = {
+          containerId: containerId,
+          widgetId: null,
+          rendered: false,
+          rendering: false,
+          retryCount: 0,
+          retryTimer: null,
+          observer: null
+        };
+        widgets[containerId] = state;
+
+        const trigger = function () {
+          renderWidget(state);
+        };
+
+        if (isNearViewport(observeTarget, 300) || !('IntersectionObserver' in window)) {
+          trigger();
+          return;
+        }
+
+        const observer = new IntersectionObserver(function (entries) {
+          for (let i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) {
+              observer.disconnect();
+              state.observer = null;
+              trigger();
+              break;
+            }
+          }
+        }, { rootMargin: ROOT_MARGIN });
+
+        state.observer = observer;
+        observer.observe(observeTarget);
+
+        const formEl = el.closest('form');
+        if (formEl) {
+          formEl.addEventListener('focusin', trigger, { once: true });
+        }
+
+        const checkOnLoad = function () {
+          if (!state.rendered && isNearViewport(observeTarget, 300)) {
+            trigger();
+          }
+        };
+        if (document.readyState === 'complete') {
+          checkOnLoad();
+        } else {
+          window.addEventListener('load', checkOnLoad, { once: true });
+        }
+      }
+
+      window.fioreTurnstile = {
+        mount: mount,
+        reset: function (containerId) {
+          resetInternal(widgets[containerId], false);
+        },
+        getWidgetId: function (containerId) {
+          return widgets[containerId] ? widgets[containerId].widgetId : null;
+        }
+      };
+    })();
+  </script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=__fioreTurnstileOnLoad" async defer></script>
 
   <link rel="icon" type="image/png" href="/favicon.png">
 

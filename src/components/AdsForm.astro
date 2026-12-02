@@ -64,7 +64,7 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY || "0x4AAAAAAE
         <!-- 
           CF Turnstile: Variable de entorno configurada en Vercel
         -->
-        <div class="cf-turnstile mb-4 flex justify-center" data-sitekey={turnstileSitekey} data-action="ads_inquiry"></div>
+        <div id="cf-turnstile-ads" class="cf-turnstile mb-4 flex justify-center" data-sitekey={turnstileSitekey} data-action="ads_inquiry"></div>
         
         <div class="flex flex-col-reverse sm:flex-row items-center justify-center gap-4">
           <button type="submit" class="btn btn-red px-10 py-3.5 font-cap text-base w-full sm:w-auto">
@@ -87,6 +87,10 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY || "0x4AAAAAAE
   document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('ads-order-form');
     if (!form) return;
+
+    if (window.fioreTurnstile) {
+      window.fioreTurnstile.mount('cf-turnstile-ads');
+    }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -158,8 +162,8 @@ const turnstileSitekey = import.meta.env.PUBLIC_TURNSTILE_SITEKEY || "0x4AAAAAAE
           submitBtn.style.opacity = '1';
           submitBtn.style.cursor = 'pointer';
         }
-        if (window.turnstile) {
-          window.turnstile.reset();
+        if (window.fioreTurnstile) {
+          window.fioreTurnstile.reset('cf-turnstile-ads');
         }
       }
     });

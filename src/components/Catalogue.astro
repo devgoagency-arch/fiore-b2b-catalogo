@@ -278,7 +278,7 @@ const processedProducts = products.map((product) => {
 
       <div class="mt-7 text-center">
         <!-- Cloudflare Turnstile Widget -->
-        <div class="cf-turnstile mb-4 flex justify-center" data-sitekey={turnstileSitekey} data-action="preorder"></div>
+        <div id="cf-turnstile-preorder" class="cf-turnstile mb-4 flex justify-center" data-sitekey={turnstileSitekey} data-action="preorder"></div>
         <div class="flex flex-col-reverse sm:flex-row items-center justify-center gap-4">
           <button type="button" onclick="document.getElementById('catalogue')?.scrollIntoView({behavior: 'smooth'})" class="btn btn-outline px-8 py-3.5 font-cap text-base bg-white hover:bg-[#80131d]">
             ↑ Keep Shopping
@@ -684,8 +684,8 @@ async function handleSubmit(e) {
       submitBtn.style.opacity = '1';
       submitBtn.style.cursor = 'pointer';
     }
-    if (window.turnstile) {
-      window.turnstile.reset();
+    if (window.fioreTurnstile) {
+      window.fioreTurnstile.reset('cf-turnstile-preorder');
     }
   }
 }
@@ -819,6 +819,9 @@ function closeDetailsModal() {
 // ── Init ──────────────────────────────────────────────────────
 renderFilters();
 renderProducts();
+if (window.fioreTurnstile) {
+  window.fioreTurnstile.mount('cf-turnstile-preorder');
+}
 
 // Setup Infinite Scroll
 const sentinelEl = document.getElementById('sentinel');
