@@ -153,6 +153,11 @@ try {
           return acc;
         }
 
+        // Hide products that are out of stock in WooCommerce (only published + in-stock products are shown)
+        if (item.stock_status && item.stock_status !== 'instock') {
+          return acc;
+        }
+
         let rawContent = (item.short_description || "") + " " + (item.description || "");
         let plainDesc = "";
         if (rawContent) {
