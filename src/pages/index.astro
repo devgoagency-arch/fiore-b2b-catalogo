@@ -145,13 +145,15 @@ try {
       }];
     } else if (allData.length > 0) {
       finalProducts = allData.reduce((acc: any[], item: any) => {
-        const finalCategory = item.categories && item.categories.length > 0 
-          ? item.categories[0].name.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#039;/g, "'").replace(/&quot;/g, '"')
-          : "Uncategorized";
-
-        if (finalCategory.toLowerCase().includes('seasonal')) {
+        const categories = Array.isArray(item.categories) ? item.categories : [];
+        if (categories.length > 0 && categories.every((c: any) => (c.name || '').toLowerCase().includes('seasonal'))) {
           return acc;
         }
+
+        const primaryCategory = categories.find((c: any) => !(c.name || '').toLowerCase().includes('seasonal'));
+        const finalCategory = primaryCategory && primaryCategory.name
+          ? primaryCategory.name.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#039;/g, "'").replace(/&quot;/g, '"')
+          : "Uncategorized";
 
         // Hide products that are out of stock in WooCommerce (only published + in-stock products are shown)
         if (item.stock_status && item.stock_status !== 'instock') {
