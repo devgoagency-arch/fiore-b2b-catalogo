@@ -155,8 +155,8 @@ try {
           ? primaryCategory.name.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#039;/g, "'").replace(/&quot;/g, '"')
           : "Uncategorized";
 
-        // Hide products that are out of stock in WooCommerce (only published + in-stock products are shown)
-        if (item.stock_status && item.stock_status !== 'instock') {
+        // Keep published in-stock and out-of-stock products; hide any other non-instock status (e.g. onbackorder)
+        if (item.stock_status && item.stock_status !== 'instock' && item.stock_status !== 'outofstock') {
           return acc;
         }
 
@@ -238,7 +238,8 @@ try {
             category: finalCategory,
             brand: item.brands && item.brands.length > 0
               ? item.brands[0].name
-              : (item.attributes?.find((a: any) => a.name.toLowerCase() === 'brand')?.options?.[0] || null)
+              : (item.attributes?.find((a: any) => a.name.toLowerCase() === 'brand')?.options?.[0] || null),
+            outOfStock: item.stock_status === "outofstock"
           };
           acc.push(mappedProd);
         }

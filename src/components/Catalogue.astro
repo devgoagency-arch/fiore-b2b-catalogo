@@ -14,6 +14,7 @@ export interface Props {
     category: string;
     brand: string | null;
     srp?: string | null;
+    outOfStock?: boolean;
   }[];
 }
 
@@ -67,7 +68,8 @@ const processedProducts = products.map((product) => {
     unitPrice,
     isPerKg,
     isBoxOfKg,
-    srp: product.srp
+    srp: product.srp,
+    outOfStock: Boolean(product.outOfStock)
   };
 });
 ---
@@ -125,7 +127,7 @@ const processedProducts = products.map((product) => {
     <!-- Products pre-rendered by Astro, visibility toggled by JS -->
     <div id="product-list" class="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-8">
       {processedProducts.map(p => (
-        <div class="prow bg-white rounded-3xl overflow-hidden flex flex-col sm:flex-row items-center p-5 gap-5 shadow-sm transition-colors duration-200 hidden" style="border:1px solid #f0ece6; display: none;" data-id={p.id} data-category={p.category} data-search={`${p.name.toLowerCase()} ${p.sku.toLowerCase()} ${(p.description || '').toLowerCase()}`}>
+        <div class={`prow bg-white rounded-3xl overflow-hidden flex flex-col sm:flex-row items-center p-5 gap-5 shadow-sm transition-colors duration-200 hidden${p.outOfStock ? ' opacity-75' : ''}`} style="border:1px solid #f0ece6; display: none;" data-id={p.id} data-category={p.category} data-out-of-stock={p.outOfStock ? 'true' : 'false'} data-search={`${p.name.toLowerCase()} ${p.sku.toLowerCase()} ${(p.description || '').toLowerCase()}`}>
 
           <!-- Product image -->
           <div class="w-full h-[200px] sm:w-[232px] sm:h-[232px] flex-shrink-0 bg-white rounded-xl flex items-center justify-center overflow-hidden aspect-square relative" onclick={`openDetailsModal(${p.id})`}>
@@ -143,6 +145,11 @@ const processedProducts = products.map((product) => {
             
             <!-- Top section: Title, Desc, Details -->
             <div class="w-full mb-4">
+              {p.outOfStock && (
+                <span class="inline-block font-rob font-bold text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5" style="background:#fdf2f3; color:#80131d; border:1px solid #80131d;">
+                  Out of stock
+                </span>
+              )}
               <h3 class="font-cap leading-snug text-sm sm:text-base lg:text-lg font-bold w-full mb-1" style="color:#80131d">{p.name}</h3>
               <p class="font-rob text-gray-500 text-[13px] sm:text-sm leading-relaxed clamp2 w-full mb-3" set:html={p.description}></p>
               <button type="button" onclick={`openDetailsModal(${p.id}); return false;`} class="btn btn-red px-4 py-1 text-[12px]">Details</button>
@@ -174,10 +181,10 @@ const processedProducts = products.map((product) => {
                   {p.srp && <div class="prod-srp mt-0.5">SRP: ${p.srp}</div>}
                 </div>
                 <!-- Qty stepper -->
-                <div class="flex items-center gap-1 rounded-full p-1" style="background:#f5f3ef">
-                  <button onclick={`changeQty(${p.id},-1)`} type="button" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl leading-none select-none transition-all duration-150" style="background:white;color:#80131d;box-shadow:0 1px 4px rgba(0,0,0,.12)" onmouseenter="this.style.background='#80131d';this.style.color='white'" onmouseleave="this.style.background='white';this.style.color='#80131d'" aria-label="Decrease">&minus;</button>
-                  <input id={`qty-${p.id}`} type="number" value="0" min="0" max="999" aria-label={`Quantity for ${p.name}`} onchange={`setQty(${p.id}, parseInt(this.value)||0)`} oninput={`setQty(${p.id}, parseInt(this.value)||0)`} class="w-10 text-center bg-transparent font-bold text-base font-rob focus:outline-none" style="color:#1a1a1a" />
-                  <button onclick={`changeQty(${p.id},+1)`} type="button" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl leading-none select-none transition-all duration-150" style="background:#80131d;color:white;box-shadow:0 1px 4px rgba(128,19,29,.3)" onmouseenter="this.style.background='#a81624'" onmouseleave="this.style.background='#80131d'" aria-label="Increase">+</button>
+                <div class={`flex items-center gap-1 rounded-full p-1${p.outOfStock ? ' opacity-50 cursor-not-allowed' : ''}`} style="background:#f5f3ef">
+                  <button onclick={`changeQty(${p.id},-1)`} type="button" disabled={p.outOfStock} class={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl leading-none select-none transition-all duration-150 disabled:cursor-not-allowed${p.outOfStock ? ' cursor-not-allowed' : ''}`} style={`background:white;color:#80131d;box-shadow:0 1px 4px rgba(0,0,0,.12)${p.outOfStock ? ';cursor:not-allowed' : ''}`} onmouseenter="if(!this.disabled){this.style.background='#80131d';this.style.color='white'}" onmouseleave="if(!this.disabled){this.style.background='white';this.style.color='#80131d'}" aria-label="Decrease">&minus;</button>
+                  <input id={`qty-${p.id}`} type="number" value="0" min="0" max="999" disabled={p.outOfStock} aria-label={`Quantity for ${p.name}`} onchange={`setQty(${p.id}, parseInt(this.value)||0)`} oninput={`setQty(${p.id}, parseInt(this.value)||0)`} class={`w-10 text-center bg-transparent font-bold text-base font-rob focus:outline-none disabled:cursor-not-allowed${p.outOfStock ? ' cursor-not-allowed' : ''}`} style={`color:#1a1a1a${p.outOfStock ? ';cursor:not-allowed' : ''}`} />
+                  <button onclick={`changeQty(${p.id},+1)`} type="button" disabled={p.outOfStock} class={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl leading-none select-none transition-all duration-150 disabled:cursor-not-allowed${p.outOfStock ? ' cursor-not-allowed' : ''}`} style={`background:#80131d;color:white;box-shadow:0 1px 4px rgba(128,19,29,.3)${p.outOfStock ? ';cursor:not-allowed' : ''}`} onmouseenter="if(!this.disabled){this.style.background='#a81624'}" onmouseleave="if(!this.disabled){this.style.background='#80131d'}" aria-label="Increase">+</button>
                 </div>
               </div>
             </div>
@@ -310,6 +317,7 @@ const BASE_PRODUCTS = window.BASE_PRODUCTS || [];
 // Connect directly to backend payload injected through the Astro prop
 const PRODUCTS = BASE_PRODUCTS.map(p => ({
   ...p,
+  outOfStock: Boolean(p.outOfStock),
   qty: 0,
 }));
 
@@ -459,6 +467,12 @@ function showToast(message) {
 function changeQty(id, delta) {
   const p  = PRODUCTS.find(x => x.id === id);
   if (!p) return;
+  if (p.outOfStock) {
+    p.qty = 0;
+    syncProduct(p);
+    syncGlobal();
+    return;
+  }
   const oldQty = p.qty;
   p.qty    = Math.max(0, p.qty + delta);
   if (p.qty > oldQty) showToast(`<strong>${p.name}</strong> added to cart`);
@@ -468,6 +482,12 @@ function changeQty(id, delta) {
 function setQty(id, val) {
   const p  = PRODUCTS.find(x => x.id === id);
   if (!p) return;
+  if (p.outOfStock) {
+    p.qty = 0;
+    syncProduct(p);
+    syncGlobal();
+    return;
+  }
   const oldQty = p.qty;
   p.qty    = Math.max(0, isNaN(val) ? 0 : val);
   if (p.qty > oldQty) showToast(`<strong>${p.name}</strong> added to cart`);
@@ -544,7 +564,7 @@ function refreshSummary(units, amt) {
   const body   = document.getElementById('sum-body');
   const totals = document.getElementById('sum-totals');
   if(!body || !totals) return;
-  const sel    = PRODUCTS.filter(p => p.qty > 0);
+  const sel    = PRODUCTS.filter(p => p.qty > 0 && !p.outOfStock);
 
   if (!sel.length) {
     body.innerHTML = '<p class="text-gray-400 italic text-sm">No items selected — browse the catalogue above.</p>';
@@ -587,7 +607,7 @@ function refreshSummary(units, amt) {
 // ── Form submission ──────────────────────────────────────────
 async function handleSubmit(e) {
   e.preventDefault();
-  const sel = PRODUCTS.filter(p => p.qty > 0);
+  const sel = PRODUCTS.filter(p => p.qty > 0 && !p.outOfStock);
   if (!sel.length) { alert('Please select at least one product before submitting.'); return; }
 
   // Extract Turnstile token
@@ -777,11 +797,38 @@ function openDetailsModal(id) {
     }
   }
 
+  // Out of stock state
+  const isOos = Boolean(p.outOfStock);
+  const oosBadge = document.getElementById('details-oos-badge');
+  if (oosBadge) {
+    oosBadge.classList.toggle('hidden', !isOos);
+  }
+
   // Qty
   const modalQty = document.getElementById('modal-qty');
+  const modalQtyWrap = document.getElementById('modal-qty-wrap');
+  const modalQtyDec = document.getElementById('modal-qty-dec');
+  const modalQtyInc = document.getElementById('modal-qty-inc');
   if (modalQty) {
     modalQty.dataset.id = p.id;
-    modalQty.value = p.qty;
+    modalQty.value = isOos ? 0 : p.qty;
+    modalQty.disabled = isOos;
+    modalQty.style.cursor = isOos ? 'not-allowed' : '';
+  }
+  if (modalQtyWrap) {
+    modalQtyWrap.classList.toggle('opacity-50', isOos);
+    modalQtyWrap.classList.toggle('cursor-not-allowed', isOos);
+  }
+  if (modalQtyDec) {
+    modalQtyDec.disabled = isOos;
+    modalQtyDec.style.cursor = isOos ? 'not-allowed' : '';
+    modalQtyDec.style.background = 'white';
+    modalQtyDec.style.color = '#80131d';
+  }
+  if (modalQtyInc) {
+    modalQtyInc.disabled = isOos;
+    modalQtyInc.style.cursor = isOos ? 'not-allowed' : '';
+    modalQtyInc.style.background = '#80131d';
   }
 
   // Subtotal line

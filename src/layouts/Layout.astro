@@ -518,6 +518,7 @@ const { title, robots = "noindex, nofollow", gtmId } = Astro.props;
       
       <!-- Content -->
       <div class="flex-1 px-8 py-8 flex flex-col">
+        <span id="details-oos-badge" class="hidden self-start font-rob font-bold text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-2" style="background:#fdf2f3; color:#80131d; border:1px solid #80131d;">Out of stock</span>
         <h3 id="details-title" class="font-cap text-2xl text-carbon leading-snug mb-2 pr-6"></h3>
         <div id="details-desc" class="font-rob text-sm text-gray-600 leading-relaxed space-y-3 flex-1 mb-6"></div>
         
@@ -550,10 +551,10 @@ const { title, robots = "noindex, nofollow", gtmId } = Astro.props;
                 </div>
               </div>
               <!-- Qty stepper -->
-              <div class="flex items-center gap-1 rounded-full p-1" style="background:#f5f3ef">
-                <button onclick="modalChangeQty(-1)" type="button" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl leading-none select-none transition-all duration-150" style="background:white;color:#80131d;box-shadow:0 1px 4px rgba(0,0,0,.12)" onmouseenter="this.style.background='#80131d';this.style.color='white'" onmouseleave="this.style.background='white';this.style.color='#80131d'">−</button>
-                <input id="modal-qty" type="number" value="0" min="0" max="999" onchange="modalSetQty(parseInt(this.value)||0)" oninput="modalSetQty(parseInt(this.value)||0)" class="w-12 text-center bg-transparent font-bold text-base font-rob focus:outline-none" style="color:#1a1a1a">
-                <button onclick="modalChangeQty(+1)" type="button" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl leading-none select-none transition-all duration-150" style="background:#80131d;color:white;box-shadow:0 1px 4px rgba(128,19,29,.3)" onmouseenter="this.style.background='#a81624'" onmouseleave="this.style.background='#80131d'">+</button>
+              <div id="modal-qty-wrap" class="flex items-center gap-1 rounded-full p-1" style="background:#f5f3ef">
+                <button id="modal-qty-dec" onclick="modalChangeQty(-1)" type="button" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl leading-none select-none transition-all duration-150 disabled:cursor-not-allowed" style="background:white;color:#80131d;box-shadow:0 1px 4px rgba(0,0,0,.12)" onmouseenter="if(!this.disabled){this.style.background='#80131d';this.style.color='white'}" onmouseleave="if(!this.disabled){this.style.background='white';this.style.color='#80131d'}" aria-label="Decrease">−</button>
+                <input id="modal-qty" type="number" value="0" min="0" max="999" onchange="modalSetQty(parseInt(this.value)||0)" oninput="modalSetQty(parseInt(this.value)||0)" class="w-12 text-center bg-transparent font-bold text-base font-rob focus:outline-none disabled:cursor-not-allowed" style="color:#1a1a1a">
+                <button id="modal-qty-inc" onclick="modalChangeQty(+1)" type="button" class="w-9 h-9 rounded-full flex items-center justify-center font-bold text-xl leading-none select-none transition-all duration-150 disabled:cursor-not-allowed" style="background:#80131d;color:white;box-shadow:0 1px 4px rgba(128,19,29,.3)" onmouseenter="if(!this.disabled){this.style.background='#a81624'}" onmouseleave="if(!this.disabled){this.style.background='#80131d'}" aria-label="Increase">+</button>
               </div>
             </div>
           </div>
